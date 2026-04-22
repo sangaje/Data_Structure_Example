@@ -153,32 +153,44 @@ void *avl_search(avl_node *root, void *data, int (*compare)(void *, void *))
 avl_node *_avl_pop_succesor_recursive(avl_node *node)
 {
 	int bf;
-	avl_node *new_root = node;
-	if (node->left == NULL)
-		return node;
-	else if (node->left->left == NULL) {
-		new_root = node->left;
+	avl_node *successor;
+	if (node->left->left == NULL) {
+		successor = node->left;
 		node->left = node->left->right;
-		return new_root;
+		return successor;
 	}
-	new_root = _avl_pop_succesor_recursive(node->left);
-	_sync_node_height(node);
-	bf = _get_balance_factor(node);
+	successor = _avl_pop_succesor_recursive(node->left);
+	_sync_node_height(node->left);
+	bf = _get_balance_factor(node->left);
 
 	if (abs(bf) > 1)
-		new_root = _rebalance(node);
+		node->left = _rebalance(node->left);
 
-	return new_root;
+	return successor;
 }
 
 avl_node *_avl_pop_succesor(avl_node *root)
 {
-	avl_node *new_root = root;
-
-	if (!root->right)
+	int bf;
+	avl_node *successor;
+	if (!root->right) {
 		return root;
-	new_root = _avl_pop_succesor_recursive(root->right);
-	return new_root;
+	}
+	if (!root->right->left) {
+		successor = root->right;
+		root->right = root->right->right;
+
+		return successor;
+	}
+
+	successor = _avl_pop_succesor_recursive(root->right);
+
+	_sync_node_height(root->right);
+	bf = _get_balance_factor(root->right);
+
+	if (abs(bf) > 1)
+		root->right = _rebalance(root->right);
+	return successor;
 }
 
 avl_node *avl_delete(avl_node *root,
@@ -200,12 +212,20 @@ avl_node *avl_delete(avl_node *root,
 	} else {
 		if (free_data)
 			free_data(root->data);
-
 		new_root = _avl_pop_succesor(root);
-		new_root->left = root->left;
-		new_root->right = root->right;
-		free(root);
+		if (new_root != root) {
+			new_root->left = root->left;
+			new_root->right = root->right;
+			free(root);
+		} else {
+			new_root = root->left;
+			free(root);
+
+			if (!new_root)
+				return NULL;
+		}
 	}
+
 	_sync_node_height(new_root);
 	bf = _get_balance_factor(new_root);
 

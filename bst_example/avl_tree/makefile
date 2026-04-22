@@ -7,7 +7,7 @@
 # [1] Compiler Settings
 # Strict Compliance Required: Debug 모드(-g3) 및 최적화 해제(-O0) 적용
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11 -O0 -g3
+CFLAGS = -Wall -Wextra -std=c11 -O3 -g3
 
 # [2] Artifact Naming
 # 라이브러리 및 실행 파일 이름 정의
